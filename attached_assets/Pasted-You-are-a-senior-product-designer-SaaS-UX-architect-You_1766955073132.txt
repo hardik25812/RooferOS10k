@@ -1,0 +1,190 @@
+You are a senior product designer + SaaS UX architect.
+
+Your task is to DESIGN (UI + product structure, not backend logic yet) 
+an AI Operating System called **RooferOS**, built specifically for roofing companies.
+
+Target users:
+- Roofing business owners
+- Office managers / dispatchers
+- Non-technical, busy, on-the-field users
+
+Core product goal:
+Help roofing companies NEVER miss calls, respond faster to leads, 
+book more inspections, close more roof jobs, and generate more reviews — automatically.
+
+Design principles:
+- Extremely simple
+- High clarity
+- Zero tech jargon
+- “Show me money” dashboards
+- Works for blue-collar users, not software people
+- Mobile-friendly + desktop-first dashboard
+- Dark + light mode compatible
+
+––––––––––––––––
+PRODUCT STRUCTURE
+––––––––––––––––
+
+Design the following core screens and flows:
+
+### 1. Login / Onboarding
+- Simple login
+- Onboarding checklist:
+  ✓ Connect phone number
+  ✓ Connect Google Calendar
+  ✓ Set service area
+  ✓ Set business hours
+  ✓ Choose roofing services
+  ✓ Enable AI receptionist
+
+Tone: “5-minute setup, then we make you money”
+
+---
+
+### 2. Main Dashboard (MOST IMPORTANT)
+Design a clean, visual dashboard that shows:
+
+Top KPIs (cards):
+- Calls answered by AI
+- Missed calls recovered
+- Inspections booked
+- Quotes sent
+- Jobs won
+- Estimated revenue generated
+- Reviews collected
+
+Secondary widgets:
+- Today’s appointments
+- New leads today
+- Storm alerts (hail / wind detected)
+- Leads needing follow-up
+
+The dashboard should IMMEDIATELY show ROI.
+Numbers should feel satisfying and confidence-boosting.
+
+---
+
+### 3. AI Receptionist Screen
+Design a screen where the roofer can:
+- See call logs
+- See caller name, number, address
+- Roofing issue (leak, shingles, hail, replacement)
+- Call duration
+- Appointment booked (yes/no)
+- AI conversation transcript
+- Follow-up status (pending / sent)
+
+Include:
+- Toggle to enable/disable AI answering
+- Business hours vs after-hours handling
+- Call summary cards
+
+---
+
+### 4. Inspections & Appointments
+Design:
+- Calendar-style view
+- List view
+- Appointment detail modal:
+  - Customer info
+  - Address (map preview)
+  - Issue type
+  - Urgency
+  - Notes from AI
+  - Status (scheduled / completed / no-show)
+
+---
+
+### 5. Quotes & Estimates
+Design a Quotes section with:
+- Quote status (draft / sent / accepted / rejected)
+- Customer photos uploaded
+- Estimated price range
+- Service type (repair / replacement)
+- Follow-up reminders
+
+Emphasis on SPEED and clarity.
+
+---
+
+### 6. Storm & Campaigns Screen
+Design a Storm Intelligence section:
+- Weather alert card (“Hail detected within X miles”)
+- Button: “Launch Outreach Campaign”
+- Preview of SMS/email message
+- Number of contacts targeted
+- Campaign status (running / completed)
+
+This should feel powerful and unique.
+
+---
+
+### 7. Reviews & Reputation
+Design a Reviews screen:
+- Reviews requested
+- Reviews completed
+- Pending reviews
+- Google rating growth over time
+
+Show how AI follows up until review is submitted.
+
+---
+
+### 8. Leads & Follow-ups
+Design a Leads pipeline:
+- New
+- Contacted
+- Scheduled
+- Quoted
+- Won
+- Lost
+
+Each lead card should show:
+- Name
+- Job value estimate
+- Last contact time
+- Next follow-up action
+
+---
+
+### 9. Settings
+Simple settings only:
+- Business info
+- Service area
+- Roofing services
+- Phone number
+- Notification preferences
+
+NO clutter.
+
+––––––––––––––––
+UI STYLE
+––––––––––––––––
+
+- Professional, rugged, modern
+- Color palette: charcoal / dark gray + orange or yellow accents
+- Large readable fonts
+- Big buttons
+- Minimal text
+- Icons over text where possible
+
+Tone:
+“Built for contractors. No BS. Just results.”
+
+––––––––––––––––
+DELIVERABLE
+––––––––––––––––
+
+Output:
+- Full UI layout
+- Screen-by-screen structure
+- Component hierarchy
+- UX flow between screens
+- Dashboard widget ideas
+- Design rationale for each screen
+
+Do NOT write backend code.
+Focus ONLY on design, UX clarity, and product structure.
+
+Assume this will later be built with Next.js + Tailwind + Supabase,
+but do not mention implementation unless needed for design clarity.
