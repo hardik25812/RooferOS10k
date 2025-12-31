@@ -1,15 +1,23 @@
 import Layout from "@/components/layout/Layout";
-import { recentCalls } from "@/lib/mockData";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useCalls } from "@/lib/api";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Phone, PhoneMissed, Mic, Play, MoreVertical, Calendar, User, MapPin, Clock } from "lucide-react";
+import { Phone, PhoneMissed, Mic, Play, Clock } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { formatDistanceToNow } from "date-fns";
+import type { Call } from "@shared/schema";
 
 export default function Receptionist() {
-  const [selectedCall, setSelectedCall] = useState(recentCalls[0]);
+  const { data: calls = [], isLoading } = useCalls();
+  const [selectedCall, setSelectedCall] = useState<Call | null>(null);
+
+  // Auto-select first call when loaded
+  if (!selectedCall && calls.length > 0 && !isLoading) {
+    setSelectedCall(calls[0]);
+  }
 
   return (
     <Layout>
@@ -44,63 +52,50 @@ export default function Receptionist() {
               </div>
             </CardHeader>
             <CardContent className="p-0 flex-1 overflow-hidden">
-              <ScrollArea className="h-full">
-                <div className="flex flex-col">
-                  {recentCalls.map((call) => (
-                    <button
-                      key={call.id}
-                      onClick={() => setSelectedCall(call)}
-                      className={cn(
-                        "flex items-start gap-3 p-4 border-b hover:bg-muted/50 transition-colors text-left",
-                        selectedCall.id === call.id ? "bg-primary/5 border-l-4 border-l-primary" : "border-l-4 border-l-transparent"
-                      )}
-                    >
-                      <div className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1",
-                        call.status === 'missed' ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
-                      )}>
-                        {call.status === 'missed' ? <PhoneMissed className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start mb-1">
-                          <span className="font-semibold text-sm truncate">{call.caller}</span>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">{call.time}</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground truncate mb-2">{call.summary}</p>
-                        <div className="flex gap-1 flex-wrap">
-                          {call.booked && <Badge variant="secondary" className="text-[10px] h-5 px-1.5 bg-green-100 text-green-800 border-green-200">Booked</Badge>}
-                          <Badge variant="outline" className="text-[10px] h-5 px-1.5">{call.intent}</Badge>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                   {/* Duplicate calls to fill scroll */}
-                   {recentCalls.map((call) => (
-                    <button
-                      key={call.id + 'dup'}
-                      onClick={() => setSelectedCall(call)}
-                      className={cn(
-                        "flex items-start gap-3 p-4 border-b hover:bg-muted/50 transition-colors text-left",
-                        "border-l-4 border-l-transparent"
-                      )}
-                    >
-                      <div className={cn(
-                        "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1",
-                        call.status === 'missed' ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
-                      )}>
-                         {call.status === 'missed' ? <PhoneMissed className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
-                      </div>
-                       <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start mb-1">
-                          <span className="font-semibold text-sm truncate">{call.caller}</span>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap">{call.time}</span>
-                        </div>
-                         <p className="text-xs text-muted-foreground truncate mb-2">{call.summary}</p>
-                       </div>
-                    </button>
-                   ))}
+              {isLoading ? (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  Loading calls...
                 </div>
-              </ScrollArea>
+              ) : calls.length === 0 ? (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  No calls yet
+                </div>
+              ) : (
+                <ScrollArea className="h-full">
+                  <div className="flex flex-col">
+                    {calls.map((call) => (
+                      <button
+                        key={call.id}
+                        onClick={() => setSelectedCall(call)}
+                        className={cn(
+                          "flex items-start gap-3 p-4 border-b hover:bg-muted/50 transition-colors text-left",
+                          selectedCall?.id === call.id ? "bg-primary/5 border-l-4 border-l-primary" : "border-l-4 border-l-transparent"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1",
+                          call.status === 'missed' ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
+                        )}>
+                          {call.status === 'missed' ? <PhoneMissed className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex justify-between items-start mb-1">
+                            <span className="font-semibold text-sm truncate">{call.caller}</span>
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                              {formatDistanceToNow(new Date(call.createdAt), { addSuffix: true })}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate mb-2">{call.summary}</p>
+                          <div className="flex gap-1 flex-wrap">
+                            {call.booked && <Badge variant="secondary" className="text-[10px] h-5 px-1.5 bg-green-100 text-green-800 border-green-200">Booked</Badge>}
+                            <Badge variant="outline" className="text-[10px] h-5 px-1.5">{call.intent}</Badge>
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </ScrollArea>
+              )}
             </CardContent>
           </Card>
 
@@ -117,8 +112,7 @@ export default function Receptionist() {
                        <div>
                          <CardTitle className="text-xl">{selectedCall.caller}</CardTitle>
                          <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-                           <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {selectedCall.number}</span>
-                           <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> Springfield, MO</span>
+                           <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {selectedCall.phoneNumber}</span>
                          </div>
                        </div>
                     </div>
@@ -136,16 +130,16 @@ export default function Receptionist() {
                       <Mic className="w-4 h-4 text-primary" /> AI Summary
                     </h3>
                     <p className="text-sm text-foreground/80 leading-relaxed">
-                      {selectedCall.summary} The caller mentioned they noticed water spots on the ceiling after the recent storm. They are concerned about potential mold and would like someone to come out as soon as possible.
+                      {selectedCall.summary}
                     </p>
                     <div className="mt-4 flex gap-4 text-sm">
                       <div className="flex flex-col">
-                         <span className="text-xs text-muted-foreground uppercase font-semibold">Interest Level</span>
-                         <span className="font-medium text-green-600">High</span>
+                         <span className="text-xs text-muted-foreground uppercase font-semibold">Status</span>
+                         <span className="font-medium capitalize">{selectedCall.status}</span>
                       </div>
                       <div className="flex flex-col">
-                         <span className="text-xs text-muted-foreground uppercase font-semibold">Service Type</span>
-                         <span className="font-medium">Repair / Inspection</span>
+                         <span className="text-xs text-muted-foreground uppercase font-semibold">Intent</span>
+                         <span className="font-medium capitalize">{selectedCall.intent.replace('_', ' ')}</span>
                       </div>
                       <div className="flex flex-col">
                          <span className="text-xs text-muted-foreground uppercase font-semibold">Duration</span>
@@ -155,42 +149,28 @@ export default function Receptionist() {
                   </div>
 
                   {/* Transcript Section */}
-                  <div>
-                    <h3 className="text-sm font-semibold mb-4 text-muted-foreground uppercase tracking-wider">Conversation Transcript</h3>
-                    <div className="space-y-4">
-                      <div className="flex gap-4">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">AI</div>
-                        <div className="bg-muted/40 p-3 rounded-r-lg rounded-bl-lg text-sm max-w-[80%]">
-                          Hello, thanks for calling Apex Roofing. This is our automated assistant. How can I help you today?
+                  {selectedCall.transcript && (
+                    <div>
+                      <h3 className="text-sm font-semibold mb-4 text-muted-foreground uppercase tracking-wider">Conversation Transcript</h3>
+                      <div className="space-y-4">
+                        <div className="flex gap-4">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">AI</div>
+                          <div className="bg-muted/40 p-3 rounded-r-lg rounded-bl-lg text-sm max-w-[80%]">
+                            Hello, thanks for calling. This is our automated assistant. How can I help you today?
+                          </div>
                         </div>
-                      </div>
-                      
-                      <div className="flex gap-4 flex-row-reverse">
-                         <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">
-                           {selectedCall.caller.charAt(0)}
-                         </div>
-                         <div className="bg-white dark:bg-slate-800 border p-3 rounded-l-lg rounded-br-lg text-sm max-w-[80%] shadow-sm">
-                           Hi, I think I have a leak. I saw some stains on my ceiling this morning.
-                         </div>
-                      </div>
-
-                      <div className="flex gap-4">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">AI</div>
-                        <div className="bg-muted/40 p-3 rounded-r-lg rounded-bl-lg text-sm max-w-[80%]">
-                          I'm sorry to hear that. We can definitely help. Where are you located, and is the water currently dripping?
+                        
+                        <div className="flex gap-4 flex-row-reverse">
+                           <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">
+                             {selectedCall.caller.charAt(0)}
+                           </div>
+                           <div className="bg-white dark:bg-slate-800 border p-3 rounded-l-lg rounded-br-lg text-sm max-w-[80%] shadow-sm">
+                             {selectedCall.transcript}
+                           </div>
                         </div>
-                      </div>
-
-                       <div className="flex gap-4 flex-row-reverse">
-                         <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">
-                           {selectedCall.caller.charAt(0)}
-                         </div>
-                         <div className="bg-white dark:bg-slate-800 border p-3 rounded-l-lg rounded-br-lg text-sm max-w-[80%] shadow-sm">
-                           No dripping right now, just the stains. I'm at 123 Maple Ave.
-                         </div>
                       </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Audio Player Mock */}
                   <div className="bg-slate-900 text-white p-4 rounded-lg flex items-center gap-4">
@@ -212,7 +192,7 @@ export default function Receptionist() {
               </>
             ) : (
               <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                Select a call to view details
+                {isLoading ? "Loading..." : "Select a call to view details"}
               </div>
             )}
           </Card>

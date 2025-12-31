@@ -1,12 +1,28 @@
 import Layout from "@/components/layout/Layout";
-import { stats, recentCalls, weatherAlerts, revenueData } from "@/lib/mockData";
+import { useStats, useCalls, useWeatherAlerts } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight, Phone, CalendarCheck, CheckCircle2, AlertTriangle, TrendingUp, CloudHail, FileText, DollarSign } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import { formatDistanceToNow } from "date-fns";
+
+// Mock revenue data (in real app, this would come from API)
+const revenueData = [
+  { name: 'Mon', total: 12000 },
+  { name: 'Tue', total: 18000 },
+  { name: 'Wed', total: 15000 },
+  { name: 'Thu', total: 24000 },
+  { name: 'Fri', total: 32000 },
+  { name: 'Sat', total: 28000 },
+  { name: 'Sun', total: 10000 },
+];
 
 export default function Dashboard() {
+  const { data: stats, isLoading: statsLoading } = useStats();
+  const { data: calls = [], isLoading: callsLoading } = useCalls(4);
+  const { data: weatherAlerts = [], isLoading: alertsLoading } = useWeatherAlerts();
+
   return (
     <Layout>
       <div className="space-y-8 animate-in fade-in duration-500">
@@ -35,7 +51,9 @@ export default function Dashboard() {
               <CardTitle className="text-sm font-medium text-sidebar-foreground/60 uppercase tracking-wider">AI Answered</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-display font-bold">{stats.callsAnswered}</div>
+              <div className="text-4xl font-display font-bold">
+                {statsLoading ? "..." : stats?.callsAnswered || 0}
+              </div>
               <p className="text-xs text-green-400 flex items-center mt-1">
                 <ArrowUpRight className="w-3 h-3 mr-1" /> +12% this week
               </p>
@@ -50,7 +68,9 @@ export default function Dashboard() {
               <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Inspections</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-display font-bold text-foreground">{stats.inspectionsBooked}</div>
+              <div className="text-4xl font-display font-bold text-foreground">
+                {statsLoading ? "..." : stats?.inspectionsBooked || 0}
+              </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Scheduled for this week
               </p>
@@ -65,9 +85,11 @@ export default function Dashboard() {
               <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Jobs Won</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-display font-bold text-foreground">{stats.jobsWon}</div>
+              <div className="text-4xl font-display font-bold text-foreground">
+                {statsLoading ? "..." : stats?.jobsWon || 0}
+              </div>
               <p className="text-xs text-green-600 font-medium flex items-center mt-1">
-                $45.2k Estimated Value
+                ${statsLoading ? "..." : ((stats?.estimatedRevenue || 0) / 1000).toFixed(1)}k Estimated Value
               </p>
             </CardContent>
           </Card>
@@ -80,7 +102,9 @@ export default function Dashboard() {
               <CardTitle className="text-sm font-medium text-primary-foreground/80 uppercase tracking-wider">Revenue</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-display font-bold">${stats.revenue.toLocaleString()}</div>
+              <div className="text-4xl font-display font-bold">
+                ${statsLoading ? "..." : (stats?.estimatedRevenue || 0).toLocaleString()}
+              </div>
                <p className="text-xs text-primary-foreground/80 flex items-center mt-1">
                 <ArrowUpRight className="w-3 h-3 mr-1" /> +8% vs last month
               </p>
@@ -135,29 +159,37 @@ export default function Dashboard() {
                 <Button variant="outline" size="sm">View All Logs</Button>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {recentCalls.map((call) => (
-                    <div key={call.id} className="flex items-start justify-between border-b last:border-0 border-border pb-4 last:pb-0">
-                      <div className="flex items-start gap-4">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${call.status === 'missed' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'}`}>
-                          <Phone className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-foreground">{call.caller} <span className="text-muted-foreground font-normal text-sm">({call.number})</span></p>
-                          <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">{call.summary}</p>
-                          <div className="flex gap-2 mt-2">
-                             {call.booked && <Badge variant="secondary" className="bg-primary/10 text-primary border-0 text-[10px] px-2 h-5">Appointment Booked</Badge>}
-                             <Badge variant="outline" className="text-[10px] px-2 h-5 text-muted-foreground">{call.intent}</Badge>
+                {callsLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">Loading calls...</div>
+                ) : calls.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">No recent calls</div>
+                ) : (
+                  <div className="space-y-4">
+                    {calls.map((call) => (
+                      <div key={call.id} className="flex items-start justify-between border-b last:border-0 border-border pb-4 last:pb-0">
+                        <div className="flex items-start gap-4">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${call.status === 'missed' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'}`}>
+                            <Phone className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground">{call.caller} <span className="text-muted-foreground font-normal text-sm">({call.phoneNumber})</span></p>
+                            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">{call.summary}</p>
+                            <div className="flex gap-2 mt-2">
+                               {call.booked && <Badge variant="secondary" className="bg-primary/10 text-primary border-0 text-[10px] px-2 h-5">Appointment Booked</Badge>}
+                               <Badge variant="outline" className="text-[10px] px-2 h-5 text-muted-foreground">{call.intent}</Badge>
+                            </div>
                           </div>
                         </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-medium text-muted-foreground">
+                            {formatDistanceToNow(new Date(call.createdAt), { addSuffix: true })}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">{call.duration}</p>
+                        </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-sm font-medium text-muted-foreground">{call.time}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{call.duration}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -166,32 +198,41 @@ export default function Dashboard() {
           <div className="space-y-6">
             
             {/* Storm Alert */}
-            {weatherAlerts.map(alert => (
-               <Card key={alert.id} className="bg-slate-900 text-white border-0 overflow-hidden relative">
-                <div className="absolute -right-4 -top-4 text-white/5 rotate-12">
-                  <CloudHail className="w-32 h-32" />
-                </div>
-                <CardHeader>
-                  <div className="flex items-center gap-2 text-yellow-400 mb-2">
-                    <AlertTriangle className="w-5 h-5" />
-                    <span className="font-bold uppercase tracking-wider text-xs">Storm Alert</span>
-                  </div>
-                  <CardTitle className="text-xl">{alert.type} Detected</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-slate-300 text-sm mb-4">
-                    {alert.description}
-                  </p>
-                  <div className="flex items-center justify-between text-xs text-slate-400 mb-4">
-                     <span>{alert.location}</span>
-                     <span>{alert.date}</span>
-                  </div>
-                  <Button className="w-full bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-bold">
-                    Launch Campaign
-                  </Button>
-                </CardContent>
+            {alertsLoading ? (
+              <Card className="bg-slate-900 text-white border-0">
+                <CardContent className="p-8 text-center">Loading alerts...</CardContent>
               </Card>
-            ))}
+            ) : weatherAlerts.length > 0 ? (
+              weatherAlerts.slice(0, 2).map(alert => (
+                <Card key={alert.id} className="bg-slate-900 text-white border-0 overflow-hidden relative">
+                  <div className="absolute -right-4 -top-4 text-white/5 rotate-12">
+                    <CloudHail className="w-32 h-32" />
+                  </div>
+                  <CardHeader>
+                    <div className="flex items-center gap-2 text-yellow-400 mb-2">
+                      <AlertTriangle className="w-5 h-5" />
+                      <span className="font-bold uppercase tracking-wider text-xs">Storm Alert</span>
+                    </div>
+                    <CardTitle className="text-xl">{alert.type} Detected</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-slate-300 text-sm mb-4">
+                      {alert.description}
+                    </p>
+                    <div className="flex items-center justify-between text-xs text-slate-400 mb-4">
+                       <span>{alert.location}</span>
+                       <span>{formatDistanceToNow(new Date(alert.createdAt), { addSuffix: true })}</span>
+                    </div>
+                    <Button 
+                      className="w-full bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-bold"
+                      disabled={!!alert.campaignLaunched}
+                    >
+                      {alert.campaignLaunched ? "Campaign Active" : "Launch Campaign"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))
+            ) : null}
 
             {/* Quick Actions */}
             <Card>
