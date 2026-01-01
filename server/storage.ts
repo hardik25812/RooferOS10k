@@ -20,7 +20,7 @@ import { eq, desc, and, sql } from "drizzle-orm";
 const { Pool } = pg;
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL,
 });
 
 export const db = drizzle(pool);
@@ -39,6 +39,7 @@ export interface IStorage {
   // Leads
   getLeads(userId: string): Promise<Lead[]>;
   getLead(id: string): Promise<Lead | undefined>;
+  getLeadByPhone(userId: string, phoneNumber: string): Promise<Lead | undefined>;
   createLead(lead: InsertLead): Promise<Lead>;
   updateLead(id: string, lead: UpdateLead): Promise<Lead | undefined>;
   deleteLead(id: string): Promise<boolean>;
@@ -107,6 +108,15 @@ export class DatabaseStorage implements IStorage {
 
   async getLead(id: string): Promise<Lead | undefined> {
     const result = await db.select().from(leads).where(eq(leads.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getLeadByPhone(userId: string, phoneNumber: string): Promise<Lead | undefined> {
+    // Normalize phone number for comparison (strip non-digits)
+    const normalized = phoneNumber.replace(/\D/g, '');
+    const result = await db.select().from(leads).where(
+      and(eq(leads.userId, userId), sql`REGEXP_REPLACE(phone_number, '[^0-9]', '', 'g') = ${normalized}`)
+    ).limit(1);
     return result[0];
   }
 
