@@ -12,6 +12,14 @@ export async function registerRoutes(
   // Mock user ID for prototype (in production, this would come from auth session)
   const MOCK_USER_ID = "demo-user";
 
+  // Supabase config endpoint for client-side auth
+  app.get("/api/config", (req, res) => {
+    res.json({
+      supabaseUrl: process.env.SUPABASE_URL || '',
+      supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+    });
+  });
+
   // Dashboard Stats
   app.get("/api/stats", async (req, res) => {
     try {
